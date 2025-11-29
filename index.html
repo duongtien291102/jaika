@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jaika Tìm Kiếm Ảnh</title>
+  <style>
+    :root { --bg: #0f172a; --panel: #111827; --text: #e5e7eb; --muted: #9ca3af; --primary: #3b82f6; --primary-hover: #2563eb; --chip: #1f2937; --surface:#0b1220; --border:#374151; --link:#93c5fd; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Inter, Arial, sans-serif; background: radial-gradient(1200px 600px at 20% 0%, #1f2937 0%, var(--bg) 60%); color: var(--text); }
+    body[data-theme='light'] { --bg: #f3f4f6; --panel: #ffffff; --text: #0f172a; --muted: #4b5563; --chip: #e5e7eb; --surface:#ffffff; --border:#d1d5db; --link:#2563eb; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .logo { width:40px; height:40px; border-radius:12px; background: linear-gradient(135deg, #22d3ee, #3b82f6); box-shadow: 0 6px 18px rgba(59,130,246,.35); }
+    .title { font-size: 24px; font-weight: 700; letter-spacing:.2px; }
+    .subtitle { margin-top:8px; color: var(--muted); font-size:14px; }
+    .search { margin-top:24px; display:flex; gap:12px; }
+    .search input { flex:1; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); outline:none; transition: box-shadow .2s, border-color .2s; }
+    .search input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
+    .btn { padding:12px 16px; border:0; border-radius:10px; background: var(--primary); color:white; font-weight:600; cursor:pointer; transition: transform .05s ease, background .2s; }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:active { transform: translateY(1px); }
+    .btn-ghost { background: var(--chip); color: var(--text); }
+    .btn-ghost:hover { filter: brightness(1.05); }
+    #meta { margin-top:10px; color: var(--muted); font-size:13px; min-height: 18px; }
+    #status { margin-top:10px; font-size:13px; color: #f59e0b; min-height: 18px; }
+    #images { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:16px; margin-top:20px; }
+    .card { position:relative; border-radius:14px; overflow:hidden; background:#0b1220; border:1px solid #1f2937; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    .card img { width:100%; height:220px; object-fit: cover; display:block; }
+    .card .info { position:absolute; left:0; right:0; bottom:0; padding:10px 12px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.6)); color:#e5e7eb; font-size:12px; display:flex; justify-content:space-between; align-items:center; }
+    .credit { color: var(--link); text-decoration:none; }
+    .empty { text-align:center; padding:40px 10px; color: var(--muted); }
+    .filters { margin-top:16px; display:flex; gap:12px; flex-wrap: wrap; }
+    .select { padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); }
+    .toolbar { margin-top:12px; display:flex; align-items:center; gap:12px; }
+    .paging { display:flex; align-items:center; gap:8px; color: var(--muted); }
+    .chips { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+    .chip { padding:8px 10px; border-radius:999px; background: var(--chip); color: var(--text); border:1px solid var(--border); cursor:pointer; font-size:12px; }
+    .skeleton { background: var(--chip); }
+    .skeleton::before { content:""; position:absolute; inset:0; background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.10), rgba(255,255,255,.06)); animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0%{transform: translateX(-100%);} 100%{transform: translateX(100%);} }
+  </style>
+  </head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <div class="title">Jaika Tìm Kiếm Ảnh</div>
+          <div class="subtitle">Tìm và khám phá ảnh đẹp từ Unsplash</div>
+        </div>
+      </div>
+      <button id="themeToggle" class="btn btn-ghost" type="button">Chế độ Sáng</button>
+    </header>
+
+    <form class="search" onsubmit="search(); return false;">
+      <input id="input" type="text" placeholder="Nhập từ khóa..." aria-label="Từ khóa tìm kiếm" autofocus>
+      <button id="btn" class="btn" type="submit">Tìm kiếm</button>
+      <button id="clear" class="btn btn-ghost" type="button">Xóa</button>
+    </form>
+
+    <div class="filters">
+      <select id="ori" class="select" aria-label="Hướng ảnh">
+        <option value="">Hướng ảnh: Bất kỳ</option>
+        <option value="landscape">Ngang</option>
+        <option value="portrait">Dọc</option>
+        <option value="squarish">Vuông</option>
+      </select>
+      <select id="col" class="select" aria-label="Màu sắc">
+        <option value="">Màu: Bất kỳ</option>
+        <option value="black_and_white">Đen trắng</option>
+        <option value="black">Đen</option>
+        <option value="white">Trắng</option>
+        <option value="yellow">Vàng</option>
+        <option value="orange">Cam</option>
+        <option value="red">Đỏ</option>
+        <option value="purple">Tím</option>
+        <option value="green">Xanh lá</option>
+        <option value="blue">Xanh dương</option>
+      </select>
+      <select id="per" class="select" aria-label="Số ảnh mỗi trang">
+        <option value="12">12 ảnh/trang</option>
+        <option value="24" selected>24 ảnh/trang</option>
+        <option value="36">36 ảnh/trang</option>
+      </select>
+    </div>
+
+    <div id="meta"></div>
+    <div id="status" aria-live="polite"></div>
+    <div id="images"></div>
+    <div class="toolbar">
+      <div class="paging">
+        <button id="prev" class="btn btn-ghost" type="button">Trước</button>
+        <span id="pageInfo"></span>
+        <button id="next" class="btn" type="button">Sau</button>
+      </div>
+    </div>
+    <div id="recent" class="chips"></div>
+  </div>
+
+  <script>
+    const ACCESS_KEY = "pXuMKBLtrjmgwgamCnyNk54rKMVYpOjqxLxC-JKkSas";
+    const input = document.getElementById("input");
+    const images = document.getElementById("images");
+    const meta = document.getElementById("meta");
+    const status = document.getElementById("status");
+    const btn = document.getElementById("btn");
+    const clearBtn = document.getElementById("clear");
+    const ori = document.getElementById("ori");
+    const col = document.getElementById("col");
+    const per = document.getElementById("per");
+    const prev = document.getElementById("prev");
+    const next = document.getElementById("next");
+    const pageInfo = document.getElementById("pageInfo");
+    const recent = document.getElementById("recent");
+    const themeToggle = document.getElementById("themeToggle");
+
+    const state = { page: 1, perPage: 24, orientation: "", color: "", keyword: "" };
+
+    async function search() {
+      const keyword = input.value.trim();
+      if (!keyword) {
+        meta.textContent = "";
+        status.textContent = "Vui lòng nhập từ khóa.";
+        images.innerHTML = "";
+        return;
+      }
+      state.keyword = keyword;
+      state.page = 1;
+      status.textContent = "Đang tải...";
+      meta.textContent = "";
+      btn.disabled = true;
+      showSkeleton(state.perPage);
+      try {
+        const base = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(keyword)}`;
+        const params = [`page=${state.page}`, `per_page=${state.perPage}`];
+        if (state.orientation) params.push(`orientation=${state.orientation}`);
+        if (state.color) params.push(`color=${state.color}`);
+        const url = `${base}&${params.join("&")}&client_id=${ACCESS_KEY}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Lỗi tải ảnh");
+        const data = await res.json();
+        const total = data.total || 0;
+        const count = (data.results || []).length;
+        meta.textContent = count ? `Tìm thấy ${total} ảnh, hiển thị ${count}.` : "";
+        status.textContent = count ? "" : "Không có kết quả phù hợp.";
+        images.innerHTML = count ? data.results.map(img => `
+          <div class="card">
+            <img src="${img.urls.small}" alt="${img.alt_description || keyword}" loading="lazy">
+            <div class="info">
+              <span>${img.alt_description || "Ảnh"}</span>
+              <a class="credit" href="${img.links.html}" target="_blank" rel="noopener">${img.user?.name || "Nguồn"}</a>
+            </div>
+          </div>
+        `).join("") : `<div class="empty">Không có ảnh cho từ khóa "${keyword}".</div>`;
+        const totalPages = data.total_pages || Math.ceil(total / state.perPage) || 1;
+        updatePaging(totalPages);
+        addRecent(keyword);
+      } catch (e) {
+        status.textContent = "Có lỗi xảy ra. Vui lòng thử lại.";
+        images.innerHTML = "";
+        meta.textContent = "";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function goPage(delta) {
+      if (!state.keyword) return;
+      const nextPage = state.page + delta;
+      if (nextPage < 1) return;
+      status.textContent = "Đang tải...";
+      btn.disabled = true;
+      showSkeleton(state.perPage);
+      try {
+        state.page = nextPage;
+        const base = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(state.keyword)}`;
+        const params = [`page=${state.page}`, `per_page=${state.perPage}`];
+        if (state.orientation) params.push(`orientation=${state.orientation}`);
+        if (state.color) params.push(`color=${state.color}`);
+        const url = `${base}&${params.join("&")}&client_id=${ACCESS_KEY}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Lỗi tải ảnh");
+        const data = await res.json();
+        const total = data.total || 0;
+        const count = (data.results || []).length;
+        meta.textContent = count ? `Tìm thấy ${total} ảnh, hiển thị ${count}.` : "";
+        status.textContent = count ? "" : "Không có kết quả phù hợp.";
+        images.innerHTML = count ? data.results.map(img => `
+          <div class="card">
+            <img src="${img.urls.small}" alt="${img.alt_description || state.keyword}" loading="lazy">
+            <div class="info">
+              <span>${img.alt_description || "Ảnh"}</span>
+              <a class="credit" href="${img.links.html}" target="_blank" rel="noopener">${img.user?.name || "Nguồn"}</a>
+            </div>
+          </div>
+        `).join("") : `<div class="empty">Không có ảnh cho từ khóa "${state.keyword}".</div>`;
+        const totalPages = data.total_pages || Math.ceil(total / state.perPage) || 1;
+        updatePaging(totalPages);
+      } catch (e) {
+        status.textContent = "Có lỗi xảy ra. Vui lòng thử lại.";
+        images.innerHTML = "";
+        meta.textContent = "";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function updatePaging(totalPages) {
+      pageInfo.textContent = `Trang ${state.page} / ${totalPages}`;
+      prev.disabled = state.page <= 1;
+      next.disabled = state.page >= totalPages;
+    }
+
+    function addRecent(keyword) {
+      const key = "jaika_recent";
+      const list = JSON.parse(localStorage.getItem(key) || "[]");
+      const next = [keyword, ...list.filter(k => k !== keyword)].slice(0, 8);
+      localStorage.setItem(key, JSON.stringify(next));
+      renderRecent(next);
+    }
+
+    function renderRecent(list) {
+      recent.innerHTML = (list || JSON.parse(localStorage.getItem("jaika_recent") || "[]")).map(k => `<span class="chip" data-k="${k}">${k}</span>`).join("");
+    }
+
+    function showSkeleton(n) {
+      images.innerHTML = Array.from({ length: Math.min(n, 12) }, () => `
+        <div class="card skeleton" style="height:220px"></div>
+      `).join("");
+    }
+
+    ori.addEventListener("change", () => { state.orientation = ori.value; if (state.keyword) search(); });
+    col.addEventListener("change", () => { state.color = col.value; if (state.keyword) search(); });
+    per.addEventListener("change", () => { state.perPage = parseInt(per.value, 10) || 24; if (state.keyword) search(); });
+    prev.addEventListener("click", () => goPage(-1));
+    next.addEventListener("click", () => goPage(1));
+    clearBtn.addEventListener("click", () => { input.value = ""; images.innerHTML = ""; meta.textContent = ""; status.textContent = ""; });
+    recent.addEventListener("click", (e) => { const k = e.target.dataset.k; if (k) { input.value = k; search(); } });
+    document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); input.focus(); } });
+
+    const themeKey = "jaika_theme";
+    const initTheme = localStorage.getItem(themeKey) || "dark";
+    document.body.dataset.theme = initTheme;
+    themeToggle.textContent = initTheme === "light" ? "Chế độ Tối" : "Chế độ Sáng";
+    themeToggle.addEventListener("click", () => {
+      const t = document.body.dataset.theme === "light" ? "dark" : "light";
+      document.body.dataset.theme = t;
+      localStorage.setItem(themeKey, t);
+      themeToggle.textContent = t === "light" ? "Chế độ Tối" : "Chế độ Sáng";
+    });
+
+    renderRecent();
+  </script>
+</body>
+</html>
